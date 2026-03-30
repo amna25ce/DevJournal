@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Build Reusable UI Components with React and CSS | DevJournal</title>
+  <meta
+    name="description"
+    content="Build reusable React UI components with clear APIs, styling strategies, and maintainable patterns for long-term frontend growth."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-wrap">
+      <a href="index.html" class="logo">DevJournal</a>
+      <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+      <nav class="main-nav">
+        <a href="index.html">Home</a>
+        <a href="index.html#articles">Articles</a>
+        <a href="index.html#about">About</a>
+        <a href="index.html#contact">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="article-main">
+    <div class="article-wrap">
+      <a href="index.html#articles" class="back-link">← Back to all posts</a>
+
+      <header class="article-header">
+        <span class="badge">UI Engineering</span>
+        <h1>How to Build Reusable UI Components with React and CSS</h1>
+        <p class="article-meta">By Amna Khan • 21 Mar 2026 • 13 min read</p>
+        <p class="article-intro">
+          Reusable components are not just about writing less code. They create a predictable design
+          language for your product and a faster workflow for your team. The goal is to make
+          components flexible enough for real use cases without making them complicated to consume.
+        </p>
+      </header>
+
+      <article class="article-content">
+        <h2>Design the component API before the styles</h2>
+        <p>
+          A component should communicate intent through props. For example, a button should expose
+          variant, size, and state in a clear way. If you start with visuals first, APIs tend to
+          become inconsistent and difficult to extend.
+        </p>
+
+        <div class="code-block">
+          <div class="code-header">
+            <span>Button.jsx</span>
+            <button class="copy-btn" type="button">Copy</button>
+          </div>
+          <pre><code><span class="token-key">import</span> <span class="token-type">React</span> <span class="token-key">from</span> <span class="token-str">"react"</span>;
+<span class="token-key">import</span> <span class="token-str">"./button.css"</span>;
+
+<span class="token-key">export</span> <span class="token-key">function</span> <span class="token-fn">Button</span>({
+  children,
+  variant = <span class="token-str">"primary"</span>,
+  size = <span class="token-str">"md"</span>,
+  fullWidth = <span class="token-key">false</span>,
+  ...props
+}) {
+  <span class="token-key">const</span> className = [
+    <span class="token-str">"btn"</span>,
+    <span class="token-str">`btn--${variant}`</span>,
+    <span class="token-str">`btn--${size}`</span>,
+    fullWidth ? <span class="token-str">"btn--full"</span> : <span class="token-str">""</span>
+  ].join(<span class="token-str">" "</span>).trim();
+
+  <span class="token-key">return</span> &lt;button className={className} {...props}&gt;{children}&lt;/button&gt;;
+}</code></pre>
+        </div>
+
+        <h3>What makes this API reusable</h3>
+        <ul>
+          <li>Props map directly to real product requirements.</li>
+          <li>Defaults keep usage simple for common cases.</li>
+          <li>The component stays focused on one responsibility.</li>
+          <li>Variant names are semantic, not tied to one page.</li>
+        </ul>
+
+        <h2>Pair components with scalable CSS conventions</h2>
+        <p>
+          Reusability fails when styles are tightly coupled to screen-specific layouts. Keep
+          component CSS isolated and state-driven. Use modifier classes for visual variants and
+          avoid deep selectors that depend on a specific parent structure.
+        </p>
+
+        <div class="code-block">
+          <div class="code-header">
+            <span>button.css</span>
+            <button class="copy-btn" type="button">Copy</button>
+          </div>
+          <pre><code><span class="token-key">.btn</span> {
+  border: <span class="token-type">0</span>;
+  border-radius: <span class="token-type">10px</span>;
+  font-weight: <span class="token-type">600</span>;
+  cursor: pointer;
+  transition: transform <span class="token-type">0.2s</span> ease, box-shadow <span class="token-type">0.2s</span> ease;
+}
+
+<span class="token-key">.btn--primary</span> {
+  background: <span class="token-str">#2f66ff</span>;
+  color: <span class="token-str">#fff</span>;
+  box-shadow: <span class="token-type">0 8px 18px rgba(47, 102, 255, 0.25)</span>;
+}
+
+<span class="token-key">.btn--secondary</span> {
+  background: <span class="token-str">#eef3ff</span>;
+  color: <span class="token-str">#2b4380</span>;
+}
+
+<span class="token-key">.btn--md</span> { padding: <span class="token-type">10px 16px</span>; font-size: <span class="token-type">0.95rem</span>; }
+<span class="token-key">.btn--lg</span> { padding: <span class="token-type">12px 20px</span>; font-size: <span class="token-type">1rem</span>; }
+<span class="token-key">.btn--full</span> { width: <span class="token-type">100%</span>; }
+
+<span class="token-key">.btn:hover</span> {
+  transform: translateY(<span class="token-type">-1px</span>);
+}</code></pre>
+        </div>
+
+        <h2>Create composition patterns for more complex UI</h2>
+        <p>
+          For cards, modals, and data display, prefer composition over giant prop lists. Instead of
+          adding ten props to one component, expose small subcomponents that developers can assemble.
+        </p>
+        <p>
+          This pattern gives flexibility while preserving consistency. It is especially useful when
+          multiple teams build features in parallel.
+        </p>
+
+        <h3>Reusable component checklist</h3>
+        <ul>
+          <li>One clear responsibility per component.</li>
+          <li>Stable naming for variants and sizes.</li>
+          <li>Accessible defaults (focus states, labels, semantic elements).</li>
+          <li>Documentation with practical examples and edge cases.</li>
+        </ul>
+
+        <p>
+          Reusability is a product decision as much as a code decision. Good components save time
+          every week, lower visual inconsistency, and make new features easier to deliver.
+        </p>
+
+        <h2>Document usage patterns next to each component</h2>
+        <p>
+          Teams often create good components but poor usage consistency. Small examples directly in the
+          component folder are enough to prevent misuse. Show one default usage, one variant usage, and
+          one edge case such as disabled or loading state.
+        </p>
+        <p>
+          Even simple documentation dramatically reduces duplicate UI code because engineers no longer
+          have to guess the intended API.
+        </p>
+
+        <div class="code-block">
+          <div class="code-header">
+            <span>Card.jsx (composable component)</span>
+            <button class="copy-btn" type="button">Copy</button>
+          </div>
+          <pre><code><span class="token-key">export</span> <span class="token-key">function</span> <span class="token-fn">Card</span>({ children, className = <span class="token-str">""</span> }) {
+  <span class="token-key">return</span> &lt;section className={<span class="token-str">`card ${className}`</span>}&gt;{children}&lt;/section&gt;;
+}
+
+Card.Header = <span class="token-key">function</span> <span class="token-fn">CardHeader</span>({ title, subtitle }) {
+  <span class="token-key">return</span> (
+    &lt;header className=<span class="token-str">"card__header"</span>&gt;
+      &lt;h3&gt;{title}&lt;/h3&gt;
+      {subtitle ? &lt;p&gt;{subtitle}&lt;/p&gt; : <span class="token-key">null</span>}
+    &lt;/header&gt;
+  );
+};
+
+Card.Body = <span class="token-key">function</span> <span class="token-fn">CardBody</span>({ children }) {
+  <span class="token-key">return</span> &lt;div className=<span class="token-str">"card__body"</span>&gt;{children}&lt;/div&gt;;
+};</code></pre>
+        </div>
+
+        <h2>Build for accessibility from the beginning</h2>
+        <p>
+          Reusability and accessibility should be designed together. If base components include keyboard
+          support, visible focus states, and semantic HTML, product teams do not need to solve the same
+          accessibility issues repeatedly on every screen.
+        </p>
+        <ul>
+          <li>Use native elements first (`button`, `input`, `label`, `fieldset`).</li>
+          <li>Expose <code>aria-*</code> props only when truly needed.</li>
+          <li>Test tab order and focus visibility in every reusable primitive.</li>
+          <li>Include disabled/loading states with clear visual distinction.</li>
+        </ul>
+
+        <h2>Scale with design tokens and layout primitives</h2>
+        <p>
+          As products grow, visual inconsistency usually comes from spacing and color drift. Design
+          tokens solve this by centralizing values like spacing scale, typography sizes, and semantic
+          colors. Components consume tokens, so changing one token updates the whole system safely.
+        </p>
+        <p>
+          Pair tokens with layout primitives such as <code>Stack</code>, <code>Inline</code>, and
+          <code>Container</code> to remove repetitive spacing CSS from feature pages. This gives the UI
+          a coherent rhythm across desktop, tablet, and mobile.
+        </p>
+      </article>
+
+      <section class="related-posts">
+        <h3>Related Posts</h3>
+        <div class="related-links">
+          <a href="post1.html">How to Structure a Scalable Next.js Project</a>
+          <a href="post2.html">NestJS Best Practices for Clean Backend Architecture</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <p>© 2026 DevJournal. All rights reserved.</p>
+      <div class="social-links">
+        <a href="#">GitHub</a>
+        <a href="#">LinkedIn</a>
+        <a href="#">X</a>
+      </div>
+      <div class="quick-links">
+        <a href="index.html">Home</a>
+        <a href="index.html#articles">Articles</a>
+        <a href="index.html#contact">Contact</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

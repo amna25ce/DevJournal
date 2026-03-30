@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NestJS Best Practices for Clean Backend Architecture | DevJournal</title>
+  <meta
+    name="description"
+    content="Learn practical NestJS backend architecture patterns for module boundaries, service design, and long-term maintainability."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-wrap">
+      <a href="index.html" class="logo">DevJournal</a>
+      <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+      <nav class="main-nav">
+        <a href="index.html">Home</a>
+        <a href="index.html#articles">Articles</a>
+        <a href="index.html#about">About</a>
+        <a href="index.html#contact">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="article-main">
+    <div class="article-wrap">
+      <a href="index.html#articles" class="back-link">← Back to all posts</a>
+
+      <header class="article-header">
+        <span class="badge">Backend Engineering</span>
+        <h1>NestJS Best Practices for Clean Backend Architecture</h1>
+        <p class="article-meta">By Amna Khan • 16 Mar 2026 • 14 min read</p>
+        <p class="article-intro">
+          NestJS gives you strong structure out of the box, but production APIs still become messy
+          if responsibilities are blurred. Clean architecture is mostly discipline: controllers
+          should coordinate, services should decide, and modules should define clear ownership.
+        </p>
+      </header>
+
+      <article class="article-content">
+        <h2>Build around modules that represent business domains</h2>
+        <p>
+          A NestJS project often starts with generated modules and then grows rapidly. Instead of
+          organizing by technical layer only, model your modules around business capabilities:
+          <strong>users</strong>, <strong>billing</strong>, <strong>notifications</strong>, and so on.
+          This makes dependencies easier to reason about and testing more direct.
+        </p>
+
+        <div class="code-block">
+          <div class="code-header">
+            <span>src/modules/users/users.module.ts</span>
+            <button class="copy-btn" type="button">Copy</button>
+          </div>
+          <pre><code><span class="token-key">import</span> { Module } <span class="token-key">from</span> <span class="token-str">"@nestjs/common"</span>;
+<span class="token-key">import</span> { UsersController } <span class="token-key">from</span> <span class="token-str">"./users.controller"</span>;
+<span class="token-key">import</span> { UsersService } <span class="token-key">from</span> <span class="token-str">"./users.service"</span>;
+<span class="token-key">import</span> { UsersRepository } <span class="token-key">from</span> <span class="token-str">"./users.repository"</span>;
+
+@Module({
+  controllers: [UsersController],
+  providers: [UsersService, UsersRepository],
+  exports: [UsersService]
+})
+<span class="token-key">export</span> <span class="token-key">class</span> <span class="token-type">UsersModule</span> {}</code></pre>
+        </div>
+
+        <h3>Controller guidelines that prevent hidden complexity</h3>
+        <ul>
+          <li>Validate input DTOs, then delegate immediately to a service.</li>
+          <li>Never place business rules in controllers.</li>
+          <li>Return transport-friendly responses, not raw database entities.</li>
+          <li>Use guards and interceptors for cross-cutting behavior.</li>
+        </ul>
+
+        <h2>Keep business logic in services with explicit method names</h2>
+        <p>
+          A clean service method name communicates intention: <code>registerUser</code>,
+          <code>cancelSubscription</code>, <code>refreshAccessToken</code>. When method names reflect
+          a real use case, your service layer becomes self-documenting.
+        </p>
+
+        <div class="code-block">
+          <div class="code-header">
+            <span>src/modules/users/users.service.ts</span>
+            <button class="copy-btn" type="button">Copy</button>
+          </div>
+          <pre><code><span class="token-key">import</span> { Injectable, ConflictException } <span class="token-key">from</span> <span class="token-str">"@nestjs/common"</span>;
+<span class="token-key">import</span> { UsersRepository } <span class="token-key">from</span> <span class="token-str">"./users.repository"</span>;
+<span class="token-key">import</span> { CreateUserDto } <span class="token-key">from</span> <span class="token-str">"./dto/create-user.dto"</span>;
+
+@Injectable()
+<span class="token-key">export</span> <span class="token-key">class</span> <span class="token-type">UsersService</span> {
+  <span class="token-key">constructor</span>(<span class="token-key">private</span> <span class="token-key">readonly</span> usersRepo: UsersRepository) {}
+
+  <span class="token-key">async</span> <span class="token-fn">registerUser</span>(payload: CreateUserDto) {
+    <span class="token-key">const</span> existing = <span class="token-key">await</span> <span class="token-key">this</span>.usersRepo.findByEmail(payload.email);
+    <span class="token-key">if</span> (existing) <span class="token-key">throw</span> <span class="token-key">new</span> ConflictException(<span class="token-str">"Email already in use"</span>);
+
+    <span class="token-comment">// Hashing and validation can be extracted to dedicated helpers.</span>
+    <span class="token-key">return</span> <span class="token-key">this</span>.usersRepo.create(payload);
+  }
+}</code></pre>
+        </div>
+
+        <h2>Protect boundaries with interfaces and adapters</h2>
+        <p>
+          External providers (email, payments, queues) should be hidden behind small abstractions.
+          That keeps service code focused on business decisions and avoids tightly coupling to
+          third-party SDK details.
+        </p>
+        <p>
+          This also unlocks faster tests. Instead of standing up every external dependency, you can
+          use in-memory adapters to verify behavior safely and quickly.
+        </p>
+
+        <h3>Simple architecture checklist</h3>
+        <ul>
+          <li>Each module owns its controller, service, and repository.</li>
+          <li>Shared utilities are generic and framework-light.</li>
+          <li>Cross-module calls happen through exported services only.</li>
+          <li>Error handling is consistent and mapped to clear API responses.</li>
+        </ul>
+
+        <p>
+          Clean NestJS architecture is less about strict theory and more about preserving flow: APIs
+          remain understandable after months of changes, and each new feature has an obvious place to
+          live.
+        </p>
+
+        <h2>Treat DTOs as explicit API contracts</h2>
+        <p>
+          DTOs are more than validation classes. They document how the API is expected to be used and
+          protect your services from malformed payloads. Keep DTO names action-oriented so intent is
+          clear in controllers and logs.
+        </p>
+
+        <div class="code-block">
+          <div class="code-header">
+            <span>src/modules/users/dto/create-user.dto.ts</span>
+            <button class="copy-btn" type="button">Copy</button>
+          </div>
+          <pre><code><span class="token-key">import</span> { IsEmail, IsString, MinLength } <span class="token-key">from</span> <span class="token-str">"class-validator"</span>;
+
+<span class="token-key">export</span> <span class="token-key">class</span> <span class="token-type">CreateUserDto</span> {
+  @IsEmail()
+  email!: <span class="token-type">string</span>;
+
+  @IsString()
+  @MinLength(<span class="token-type">8</span>)
+  password!: <span class="token-type">string</span>;
+
+  @IsString()
+  fullName!: <span class="token-type">string</span>;
+}</code></pre>
+        </div>
+
+        <h2>Standardize error handling and logging</h2>
+        <p>
+          Random error shapes make frontend integration painful. Create one error response format
+          across the API with an error code, human-readable message, and trace id. Then log the trace
+          id from both backend and frontend to make incident debugging fast.
+        </p>
+        <p>
+          Use exception filters for formatting, interceptors for metrics, and a request id middleware
+          for correlation. This stack gives production-grade observability without polluting business
+          services with repetitive logging code.
+        </p>
+
+        <h3>Production readiness checklist for NestJS services</h3>
+        <ul>
+          <li>Global validation pipe with whitelist and transform enabled.</li>
+          <li>Consistent request id across logs, monitoring, and error responses.</li>
+          <li>Timeout and retry strategy for external providers.</li>
+          <li>Health checks for database, queue, and third-party APIs.</li>
+          <li>Automated tests for critical use cases and authorization rules.</li>
+        </ul>
+
+        <h2>Keep repositories boring and predictable</h2>
+        <p>
+          Repositories should do data access and little else. Avoid business conditions in repository
+          methods. That discipline keeps tests simple and allows later migration from one ORM to another
+          with minimal risk.
+        </p>
+        <p>
+          A clean backend is easy to evolve because each layer has one purpose. When debugging, you
+          should be able to answer "where this logic belongs" in seconds.
+        </p>
+      </article>
+
+      <section class="related-posts">
+        <h3>Related Posts</h3>
+        <div class="related-links">
+          <a href="post1.html">How to Structure a Scalable Next.js Project</a>
+          <a href="post3.html">How to Build Reusable UI Components with React and CSS</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <p>© 2026 DevJournal. All rights reserved.</p>
+      <div class="social-links">
+        <a href="#">GitHub</a>
+        <a href="#">LinkedIn</a>
+        <a href="#">X</a>
+      </div>
+      <div class="quick-links">
+        <a href="index.html">Home</a>
+        <a href="index.html#articles">Articles</a>
+        <a href="index.html#contact">Contact</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

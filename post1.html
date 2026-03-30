@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Structure a Scalable Next.js Project | DevJournal</title>
+  <meta
+    name="description"
+    content="A practical guide to organizing a scalable Next.js codebase with clear feature boundaries and maintainable architecture."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-wrap">
+      <a href="index.html" class="logo">DevJournal</a>
+      <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+      <nav class="main-nav">
+        <a href="index.html">Home</a>
+        <a href="index.html#articles">Articles</a>
+        <a href="index.html#about">About</a>
+        <a href="index.html#contact">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="article-main">
+    <div class="article-wrap">
+      <a href="index.html#articles" class="back-link">← Back to all posts</a>
+
+      <header class="article-header">
+        <span class="badge">Frontend Architecture</span>
+        <h1>How to Structure a Scalable Next.js Project</h1>
+        <p class="article-meta">By Amna Khan • 12 Mar 2026 • 13 min read</p>
+        <p class="article-intro">
+          A Next.js app can feel clean with three pages, then suddenly become difficult to navigate
+          at thirty. A scalable structure is less about "perfect folders" and more about making the
+          default developer path obvious: where code belongs, how features stay isolated, and where
+          shared logic lives without turning into a dumping ground.
+        </p>
+      </header>
+
+      <article class="article-content">
+        <h2>Start with feature boundaries, not random utilities</h2>
+        <p>
+          Many teams begin with broad folders like <strong>components</strong>, <strong>hooks</strong>, and
+          <strong>utils</strong>. That works for a while, but it becomes hard to answer a simple question:
+          "What code belongs to the billing feature?" If files are spread across generic folders, the
+          answer is "everywhere."
+        </p>
+        <p>
+          A scalable layout groups code by domain while still separating app routing concerns from
+          reusable building blocks.
+        </p>
+
+        <div class="code-block">
+          <div class="code-header">
+            <span>project-structure.txt</span>
+            <button class="copy-btn" type="button">Copy</button>
+          </div>
+          <pre><code><span class="token-comment"># Next.js App Router + feature-first layout</span>
+src/
+  app/
+    (marketing)/
+      page.tsx
+      pricing/page.tsx
+    (dashboard)/
+      dashboard/page.tsx
+      settings/page.tsx
+    api/
+      auth/route.ts
+  features/
+    auth/
+      components/LoginForm.tsx
+      server/validate-session.ts
+      hooks/use-auth-redirect.ts
+    billing/
+      components/PlanCard.tsx
+      server/get-subscription.ts
+  shared/
+    components/Button.tsx
+    lib/http-client.ts
+    types/global.ts</code></pre>
+        </div>
+
+        <h3>Why this works in larger teams</h3>
+        <ul>
+          <li>Feature code stays together, so onboarding is much faster.</li>
+          <li>Route files remain thin and mostly compose feature pieces.</li>
+          <li>Shared code becomes intentional instead of accidental.</li>
+          <li>Refactoring a feature rarely creates unrelated merge conflicts.</li>
+        </ul>
+
+        <h2>Keep server logic close to the feature</h2>
+        <p>
+          In Next.js, it is common to place all server code under one global folder. That can become
+          hard to maintain. A better pattern is to keep server-side helpers near each feature, and
+          expose only a small clean API for route handlers or server actions.
+        </p>
+
+        <div class="code-block">
+          <div class="code-header">
+            <span>src/app/api/auth/route.ts</span>
+            <button class="copy-btn" type="button">Copy</button>
+          </div>
+          <pre><code><span class="token-key">import</span> { <span class="token-fn">NextResponse</span> } <span class="token-key">from</span> <span class="token-str">"next/server"</span>;
+<span class="token-key">import</span> { <span class="token-fn">validateSession</span> } <span class="token-key">from</span> <span class="token-str">"@/features/auth/server/validate-session"</span>;
+
+<span class="token-key">export</span> <span class="token-key">async</span> <span class="token-key">function</span> <span class="token-fn">GET</span>() {
+  <span class="token-key">const</span> session = <span class="token-key">await</span> <span class="token-fn">validateSession</span>();
+
+  <span class="token-key">if</span> (!session) {
+    <span class="token-key">return</span> NextResponse.json({ authenticated: <span class="token-key">false</span> }, { status: <span class="token-type">401</span> });
+  }
+
+  <span class="token-key">return</span> NextResponse.json({
+    authenticated: <span class="token-key">true</span>,
+    user: {
+      id: session.userId,
+      email: session.email
+    }
+  });
+}</code></pre>
+        </div>
+
+        <h2>Set naming rules early</h2>
+        <p>
+          Structure alone is not enough. Consistent naming removes hidden complexity:
+          <em>actions</em> perform state changes, <em>queries</em> fetch data, <em>components</em> render UI,
+          and <em>hooks</em> hold local behavior. When these rules are documented and repeated in pull
+          requests, the project scales with less friction.
+        </p>
+
+        <h3>A practical checklist before adding a new feature</h3>
+        <ul>
+          <li>Create a dedicated folder inside <code>features/</code>.</li>
+          <li>Keep route handlers thin and move business logic out.</li>
+          <li>Promote code to <code>shared/</code> only after two real feature usages.</li>
+          <li>Add a short README if the feature has non-obvious architecture.</li>
+        </ul>
+
+        <p>
+          Scalable Next.js architecture is not one giant pattern. It is a set of small decisions that
+          keep your future self productive. If a structure helps developers place code quickly and
+          change code safely, it is the right one.
+        </p>
+
+        <h2>Use data-fetching conventions that stay predictable</h2>
+        <p>
+          Teams lose velocity when every page fetches data differently. Define a practical rule:
+          server components fetch first for initial render, client hooks fetch for interactive updates,
+          and all network access goes through one shared request layer.
+        </p>
+        <p>
+          This gives you a repeatable flow when debugging. You can quickly identify if an issue belongs
+          to the page boundary, feature service, or API route.
+        </p>
+
+        <div class="code-block">
+          <div class="code-header">
+            <span>src/features/billing/server/get-subscription.ts</span>
+            <button class="copy-btn" type="button">Copy</button>
+          </div>
+          <pre><code><span class="token-key">import</span> { <span class="token-fn">httpClient</span> } <span class="token-key">from</span> <span class="token-str">"@/shared/lib/http-client"</span>;
+
+<span class="token-key">type</span> <span class="token-type">Subscription</span> = {
+  plan: <span class="token-type">string</span>;
+  status: <span class="token-type">"active"</span> | <span class="token-type">"past_due"</span>;
+  renewalDate: <span class="token-type">string</span>;
+};
+
+<span class="token-key">export</span> <span class="token-key">async</span> <span class="token-key">function</span> <span class="token-fn">getSubscription</span>(userId: <span class="token-type">string</span>): <span class="token-type">Promise&lt;Subscription&gt;</span> {
+  <span class="token-key">return</span> <span class="token-fn">httpClient</span>(<span class="token-str">`/api/billing/subscription?userId=${userId}`</span>, {
+    method: <span class="token-str">"GET"</span>,
+    next: { revalidate: <span class="token-type">120</span> }
+  });
+}</code></pre>
+        </div>
+
+        <h2>Plan team workflows around feature ownership</h2>
+        <p>
+          Folder structure alone does not prevent architectural drift. Ownership does. Assign feature
+          owners for high-impact domains such as auth, billing, and dashboard navigation. Owners do not
+          gatekeep every commit, but they set standards, review naming, and keep long-term consistency.
+        </p>
+        <ul>
+          <li>Define "done" for each feature (tests, telemetry, empty states, loading states).</li>
+          <li>Require brief architecture notes when adding new shared utilities.</li>
+          <li>Use pull request templates with a "folder placement" checklist.</li>
+          <li>Schedule monthly cleanup tasks for stale or duplicated feature code.</li>
+        </ul>
+
+        <h2>Common scaling mistakes to avoid</h2>
+        <p>
+          The biggest mistake is creating a <code>shared/</code> folder that absorbs everything. Another
+          frequent issue is pushing business logic into pages because it feels faster in the moment.
+          Both decisions slow down future work and introduce fragile dependencies.
+        </p>
+        <p>
+          A healthier mindset is to optimize for maintainability under change. If a new teammate can
+          implement a feature confidently in one sprint, your structure is doing its job.
+        </p>
+      </article>
+
+      <section class="related-posts">
+        <h3>Related Posts</h3>
+        <div class="related-links">
+          <a href="post2.html">NestJS Best Practices for Clean Backend Architecture</a>
+          <a href="post3.html">How to Build Reusable UI Components with React and CSS</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <p>© 2026 DevJournal. All rights reserved.</p>
+      <div class="social-links">
+        <a href="#">GitHub</a>
+        <a href="#">LinkedIn</a>
+        <a href="#">X</a>
+      </div>
+      <div class="quick-links">
+        <a href="index.html">Home</a>
+        <a href="index.html#articles">Articles</a>
+        <a href="index.html#contact">Contact</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
